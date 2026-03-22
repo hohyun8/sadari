@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>인공지능 응용 사다리 게임</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      min-height: 100vh;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      padding: 30px 20px 10px;
+    }
+
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: 4px;
+      background: linear-gradient(90deg, #e94560, #f5a623);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: #aaa;
+      margin-top: 6px;
+      font-size: 0.9rem;
+    }
+
+    .setup-panel {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 24px 32px;
+      margin: 20px;
+      width: 90%;
+      max-width: 600px;
+    }
+
+    .setup-panel h2 {
+      font-size: 1rem;
+      color: #f5a623;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+
+    label { font-size: 0.85rem; color: #ccc; }
+
+    input[type=number] {
+      width: 70px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .name-inputs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+
+    .name-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .name-group label { font-size: 0.75rem; color: #aaa; }
+
+    .name-group input[type=text] {
+      width: 90px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .result-inputs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+
+    .result-inputs input[type=text] {
+      width: 90px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 10px 24px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #e94560, #f5a623);
+      color: #fff;
+    }
+
+    .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .btn-secondary:hover { background: rgba(255,255,255,0.18); }
+
+    /* Canvas area */
+    #game-area {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      padding-bottom: 40px;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Result modal */
+    #result-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #result-modal.show { display: flex; }
+
+    .modal-box {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 2px solid #e94560;
+      border-radius: 20px;
+      padding: 40px 50px;
+      text-align: center;
+      max-width: 360px;
+      width: 90%;
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-box .who { font-size: 1rem; color: #aaa; margin-bottom: 8px; }
+    .modal-box .result-text { font-size: 2rem; font-weight: 900; color: #f5a623; margin-bottom: 24px; }
+    .modal-box .name-text { font-size: 1.4rem; color: #e94560; }
+
+    /* Speed selector */
+    .speed-group { display: flex; align-items: center; gap: 8px; }
+    select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #1e2a3a;
+      color: #f5a623;
+      font-size: 0.9rem;
+    }
+
+    select option {
+      background: #1e2a3a;
+      color: #f5a623;
+    }
+
+    .reveal-all-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 20px;
+      justify-content: center;
+    }
+
+    .reveal-item {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .reveal-item span:first-child { color: #e94560; font-weight: 700; }
+    .reveal-item span:last-child { color: #f5a623; margin-left: 6px; }
+
+    .player-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 4px 20px 8px;
+      justify-content: center;
+    }
+
+    .btn-player {
+      background: rgba(255,255,255,0.08);
+      color: #f5a623;
+      border: 1.5px solid rgba(245,166,35,0.5);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 8px 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-player:hover:not(:disabled) {
+      background: rgba(245,166,35,0.18);
+      border-color: #f5a623;
+      transform: translateY(-1px);
+    }
+
+    .btn-player:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+      color: #e94560;
+      border-color: rgba(233,69,96,0.4);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>인공지능 응용 사다리 게임</h1>
+  <p>참가자 수와 이름을 설정하고 사다리를 타세요!</p>
+</header>
+
+<!-- Setup -->
+<div class="setup-panel" id="setup-panel">
+  <h2>⚙ 게임 설정</h2>
+
+  <div class="row">
+    <label>참가자 수:</label>
+    <input type="number" id="player-count" value="10" min="2" max="10">
+    <button class="btn-secondary" onclick="updateInputs()">적용</button>
+  </div>
+
+  <h2 style="margin-bottom:10px;">👤 참가자 이름</h2>
+  <div class="name-inputs" id="name-inputs"></div>
+
+  <h2 style="margin-bottom:10px;">🎯 결과 항목</h2>
+  <div class="result-inputs" id="result-inputs"></div>
+
+  <div class="row">
+    <button class="btn-primary" onclick="startGame()">게임 시작</button>
+  </div>
+</div>
+
+<!-- Game -->
+<div id="game-area">
+  <div id="canvas-wrap">
+    <canvas id="ladder-canvas"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="speed-group">
+      <label>속도:</label>
+      <select id="speed-select">
+        <option value="3">느림</option>
+        <option value="6" selected>보통</option>
+        <option value="12">빠름</option>
+        <option value="999">즉시</option>
+      </select>
+    </div>
+    <button class="btn-secondary" onclick="resetGame()">다시 설정</button>
+  </div>
+
+  <div style="text-align:center; margin: 6px 0 4px; color:#aaa; font-size:0.8rem; letter-spacing:1px;">▼ 개별 공개</div>
+  <div class="player-btns" id="player-btns"></div>
+
+  <div style="text-align:center; margin: 10px 0 4px; color:#aaa; font-size:0.8rem; letter-spacing:1px;">▼ 전체 공개</div>
+  <div style="margin-bottom:8px;">
+    <button class="btn-primary" id="btn-reveal-all" onclick="revealAll()">전체 공개</button>
+  </div>
+
+  <div class="reveal-all-list" id="reveal-all-list"></div>
+</div>
+
+<!-- Result Modal -->
+<div id="result-modal">
+  <div class="modal-box">
+    <div class="who" id="modal-who"></div>
+    <div class="name-text" id="modal-name"></div>
+    <div style="margin: 8px 0; color:#aaa; font-size:1.2rem;">▼</div>
+    <div class="result-text" id="modal-result"></div>
+    <button class="btn-primary" onclick="closeModal()">확인</button>
+  </div>
+</div>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────────────────────
+  let players = [];
+  let results = [];
+  let ladderData = {}; // { row: Set of left-col indices that have a horizontal bar }
+  let colCount = 0;
+  let rowCount = 0;
+  let mapping = []; // mapping[col] = result index after traversal
+
+  const PADDING_X = 40;
+  const PADDING_TOP = 100;
+  const PADDING_BOT = 60;
+  let colSpacing = 100;
+  let rowSpacing = 50;
+
+  let canvas, ctx;
+  let animating = false;
+  let animQueue = []; // columns waiting to be animated
+  let revealedCols = new Set();
+
+  // ─── Setup ───────────────────────────────────────────────────────────────────
+  function updateInputs() {
+    const n = parseInt(document.getElementById('player-count').value);
+    const nameDiv = document.getElementById('name-inputs');
+    const resDiv = document.getElementById('result-inputs');
+
+    nameDiv.innerHTML = '';
+    resDiv.innerHTML = '';
+
+    for (let i = 0; i < n; i++) {
+      const g = document.createElement('div');
+      g.className = 'name-group';
+      g.innerHTML = `<label>${i+1}번</label><input type="text" id="pname-${i}" placeholder="이름 ${i+1}" value="${i+1}조">`;
+      nameDiv.appendChild(g);
+
+      const r = document.createElement('input');
+      r.type = 'text';
+      r.id = `result-${i}`;
+      r.placeholder = `결과 ${i+1}`;
+      r.value = i % 2 === 0 ? '6주' : '7주';
+      resDiv.appendChild(r);
+    }
+  }
+
+  function startGame() {
+    const n = parseInt(document.getElementById('player-count').value);
+    players = [];
+    results = [];
+
+    for (let i = 0; i < n; i++) {
+      players.push(document.getElementById(`pname-${i}`).value || `참가자${i+1}`);
+      results.push(document.getElementById(`result-${i}`).value || `결과${i+1}`);
+    }
+
+    colCount = n;
+    rowCount = Math.max(8, Math.floor(n * 3));
+    revealedCols = new Set();
+    animQueue = [];
+    animating = false;
+
+    // Show game area first
+    document.getElementById('setup-panel').style.display = 'none';
+    document.getElementById('game-area').style.display = 'flex';
+    document.getElementById('reveal-all-list').innerHTML = '';
+
+    // Build individual reveal buttons FIRST (before canvas ops)
+    const btnWrap = document.getElementById('player-btns');
+    btnWrap.innerHTML = '';
+    for (let i = 0; i < players.length; i++) {
+      const b = document.createElement('button');
+      b.className = 'btn-player';
+      b.id = `btn-player-${i}`;
+      b.textContent = players[i];
+      b.onclick = (function(col){ return () => triggerReveal(col); })(i);
+      btnWrap.appendChild(b);
+    }
+
+    // Then initialize canvas and draw
+    generateLadder();
+    computeMapping();
+    initCanvas();
+    drawStatic();
+  }
+
+  // ─── Ladder Generation ───────────────────────────────────────────────────────
+  function generateLadder() {
+    ladderData = {};
+    for (let r = 0; r < rowCount; r++) {
+      ladderData[r] = new Set();
+      if (r < 1) continue; // 상단 1행은 가로선 없이 비워둠
+      // Shuffle columns to try adding bars
+      const cols = shuffle([...Array(colCount - 1).keys()]);
+      for (const c of cols) {
+        // Don't place if neighbor already placed (no adjacent horizontal bars)
+        if (!ladderData[r].has(c - 1) && !ladderData[r].has(c + 1)) {
+          if (Math.random() < 0.70) {
+            ladderData[r].add(c);
+          }
+        }
+      }
+    }
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function computeMapping() {
+    mapping = [];
+    for (let col = 0; col < colCount; col++) {
+      let c = col;
+      for (let r = 0; r < rowCount; r++) {
+        if (ladderData[r].has(c)) {
+          c += 1; // go right
+        } else if (c > 0 && ladderData[r].has(c - 1)) {
+          c -= 1; // go left
+        }
+      }
+      mapping[col] = c;
+    }
+  }
+
+  // ─── Canvas ──────────────────────────────────────────────────────────────────
+  function initCanvas() {
+    canvas = document.getElementById('ladder-canvas');
+    ctx = canvas.getContext('2d');
+
+    const maxW = Math.min(window.innerWidth - 40, 800);
+    colSpacing = Math.min(120, Math.floor((maxW - PADDING_X * 2) / (colCount - 1)));
+    rowSpacing = 48;
+
+    const W = PADDING_X * 2 + colSpacing * (colCount - 1);
+    const H = PADDING_TOP + rowSpacing * rowCount + PADDING_BOT;
+
+    canvas.width = W;
+    canvas.height = H;
+  }
+
+  function colX(c) { return PADDING_X + c * colSpacing; }
+  function rowY(r) { return PADDING_TOP + r * rowSpacing; }
+
+  function drawStatic() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Player names (top)
+    ctx.font = 'bold 13px Segoe UI';
+    ctx.textAlign = 'center';
+    for (let c = 0; c < colCount; c++) {
+      ctx.fillStyle = '#f5a623';
+      ctx.fillText(players[c], colX(c), PADDING_TOP - 14);
+
+      // Click zone indicator
+      ctx.strokeStyle = revealedCols.has(c) ? '#e94560' : 'rgba(245,166,35,0.5)';
+      ctx.lineWidth = 2;
+      roundRect(ctx, colX(c) - 28, PADDING_TOP - 32, 56, 20, 6);
+      ctx.stroke();
+    }
+
+    // Result names (bottom)
+    ctx.font = 'bold 13px Segoe UI';
+    for (let c = 0; c < colCount; c++) {
+      ctx.fillStyle = '#aaa';
+      ctx.fillText(results[c], colX(c), rowY(rowCount - 1) + PADDING_BOT - 14);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, colX(c) - 28, rowY(rowCount - 1) + PADDING_BOT - 32, 56, 20, 6);
+      ctx.stroke();
+    }
+
+    // Vertical lines
+    for (let c = 0; c < colCount; c++) {
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 2;
+      ctx.moveTo(colX(c), PADDING_TOP);
+      ctx.lineTo(colX(c), rowY(rowCount - 1) + rowSpacing);
+      ctx.stroke();
+    }
+
+    // Horizontal bars
+    for (let r = 0; r < rowCount; r++) {
+      for (const c of ladderData[r]) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 2.5;
+        ctx.moveTo(colX(c), rowY(r));
+        ctx.lineTo(colX(c + 1), rowY(r));
+        ctx.stroke();
+      }
+    }
+
+    // Re-draw revealed paths on top
+    for (const c of revealedCols) {
+      drawPath(c, true);
+    }
+
+    // Clickable column overlays
+    canvas.onclick = onCanvasClick;
+    canvas.style.cursor = 'pointer';
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // ─── Path Animation ──────────────────────────────────────────────────────────
+  function getPath(startCol) {
+    const pts = [];
+    let c = startCol;
+    pts.push({ x: colX(c), y: PADDING_TOP });
+
+    for (let r = 0; r < rowCount; r++) {
+      pts.push({ x: colX(c), y: rowY(r) });
+      if (ladderData[r].has(c)) {
+        c += 1;
+        pts.push({ x: colX(c), y: rowY(r) });
+      } else if (c > 0 && ladderData[r].has(c - 1)) {
+        c -= 1;
+        pts.push({ x: colX(c), y: rowY(r) });
+      }
+    }
+    pts.push({ x: colX(c), y: rowY(rowCount - 1) + rowSpacing });
+    return pts;
+  }
+
+  function drawPath(col, instant) {
+    const pts = getPath(col);
+    const color = hslColor(col);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  function hslColor(col) {
+    const hue = (col * 137.5) % 360;
+    return `hsl(${hue}, 95%, 62%)`;
+  }
+
+  function animatePath(col, onDone) {
+    const pts = getPath(col);
+    const color = hslColor(col);
+    const speed = parseInt(document.getElementById('speed-select').value);
+
+    if (speed >= 999) {
+      drawStatic();
+      drawPath(col, true);
+      onDone && onDone();
+      return;
+    }
+
+    let seg = 0;
+    let t = 0;
+    const totalSegs = pts.length - 1;
+
+    function step() {
+      if (seg >= totalSegs) {
+        onDone && onDone();
+        return;
+      }
+      t += speed;
+      const A = pts[seg], B = pts[seg + 1];
+      const dx = B.x - A.x, dy = B.y - A.y;
+      const len = Math.sqrt(dx * dx + dy * dy);
+
+      if (t >= len) {
+        t -= len;
+        seg++;
+        requestAnimationFrame(step);
+        return;
+      }
+
+      const frac = t / len;
+      const cx = A.x + dx * frac;
+      const cy = A.y + dy * frac;
+
+      // Redraw base
+      drawStatic();
+
+      // Draw completed segments
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 0; i <= seg; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      // Ball
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Auto-scroll to follow ball
+      const rect = canvas.getBoundingClientRect();
+      const scaleY = rect.height / canvas.height;
+      const ballPageY = rect.top + window.scrollY + cy * scaleY;
+      window.scrollTo({ top: ballPageY - window.innerHeight * 0.4, behavior: 'auto' });
+
+      requestAnimationFrame(step);
+    }
+
+    step();
+  }
+
+  function onCanvasClick(e) {
+    if (animating) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    // Check top zone
+    for (let c = 0; c < colCount; c++) {
+      if (Math.abs(mx - colX(c)) < 30 && my < PADDING_TOP) {
+        triggerReveal(c);
+        return;
+      }
+    }
+  }
+
+  function setPlayerBtnsDisabled(disabled) {
+    for (let i = 0; i < players.length; i++) {
+      const b = document.getElementById(`btn-player-${i}`);
+      if (b) b.disabled = disabled;
+    }
+  }
+
+  function triggerReveal(col) {
+    if (animating) return;
+    animating = true;
+    document.getElementById('btn-reveal-all').disabled = true;
+    setPlayerBtnsDisabled(true);
+
+    animatePath(col, () => {
+      revealedCols.add(col);
+      drawStatic();
+      animating = false;
+      document.getElementById('btn-reveal-all').disabled = false;
+      setPlayerBtnsDisabled(false);
+
+      const resultIdx = mapping[col];
+      showModal(players[col], results[resultIdx]);
+    });
+  }
+
+  function showModal(name, result) {
+    document.getElementById('modal-who').textContent = name + ' 님의 결과';
+    document.getElementById('modal-name').textContent = name;
+    document.getElementById('modal-result').textContent = result;
+    document.getElementById('result-modal').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('result-modal').classList.remove('show');
+  }
+
+  function revealAll() {
+    if (animating) return;
+    const unrevealed = [];
+    for (let c = 0; c < colCount; c++) {
+      if (!revealedCols.has(c)) unrevealed.push(c);
+    }
+    // Instant reveal all remaining
+    for (const c of unrevealed) revealedCols.add(c);
+    drawStatic();
+
+    // Show summary list
+    const list = document.getElementById('reveal-all-list');
+    list.innerHTML = '';
+    for (let c = 0; c < colCount; c++) {
+      const item = document.createElement('div');
+      item.className = 'reveal-item';
+      item.innerHTML = `<span>${players[c]}</span><span>→ ${results[mapping[c]]}</span>`;
+      list.appendChild(item);
+    }
+  }
+
+  function resetGame() {
+    document.getElementById('setup-panel').style.display = 'block';
+    document.getElementById('game-area').style.display = 'none';
+    animating = false;
+    revealedCols = new Set();
+  }
+
+  // ─── Init ─────────────────────────────────────────────────────────────────────
+  updateInputs();
+</script>
+</body>
+</html>
